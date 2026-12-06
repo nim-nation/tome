@@ -118,7 +118,7 @@ cannot be represented and are reported as `teCodec`.
 
 ```sh
 cd tome
-NIMONY=~/Development/projects/nimony-src/bin/nimony ./ci/check.sh
+./ci/check.sh
 ```
 
 `tests/test_parse.nim` covers the TOML matrix, `tests/test_write.nim` the

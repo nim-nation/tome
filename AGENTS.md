@@ -18,4 +18,4 @@
   default-aware `decode` overload; `decodeToml` is a template so the overload is
   visible at the call site. `strict` controls required fields; the generic
   `allowMissingKeys` keeps declared defaults in the decoder.
-- Run `NIMONY=~/Development/projects/nimony-src/bin/nimony ./ci/check.sh`.
+- Run `./ci/check.sh`.
