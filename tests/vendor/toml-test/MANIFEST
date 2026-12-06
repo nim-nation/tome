@@ -1,0 +1,30 @@
+# Official toml-test fixtures, TOML 1.0.0 subset.
+# Format: <valid|invalid> <path relative to this directory>.
+# Regenerate/extend from https://github.com/toml-lang/toml-test
+valid valid/array/array.toml
+valid valid/array/nested-inline-table.toml
+valid valid/array/trailing-comma.toml
+valid valid/bool/bool.toml
+valid valid/comment/everywhere.toml
+valid valid/datetime/datetime.toml
+valid valid/datetime/local-date.toml
+valid valid/datetime/local-time.toml
+valid valid/datetime/milliseconds.toml
+valid valid/example.toml
+valid valid/float/float.toml
+valid valid/float/inf-and-nan.toml
+valid valid/inline-table/array-01.toml
+valid valid/string/multiline.toml
+valid valid/string/escape-tricky.toml
+valid valid/table/array-implicit.toml
+valid valid/table/array-nest.toml
+valid valid/table/without-super.toml
+invalid invalid/array/double-comma-01.toml
+invalid invalid/array/no-close-01.toml
+invalid invalid/bool/capitalized-true.toml
+invalid invalid/control/bare-cr.toml
+invalid invalid/float/leading-zero.toml
+invalid invalid/inline-table/trailing-comma.toml
+invalid invalid/string/bad-escape-01.toml
+invalid invalid/table/duplicate-key-01.toml
+invalid invalid/table/redefine-01.toml

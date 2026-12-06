@@ -1,0 +1,10 @@
+basic = "a\tb\nc\u0041"
+multi = """
+line one
+line two\
+  continued
+"""
+literal = 'C:\Users\nodejs\templates'
+multiLit = '''
+raw \n stays
+'''
