@@ -84,28 +84,32 @@ proc scalarText(n: ValueNode; dest: var string): bool =
     return false
   true
 
-proc addArray(n: ValueNode; dest: var string): bool =
-  dest.add '['
-  var first = true
-  for el in elements(n):
-    if not first: dest.add ", "
-    first = false
-    if not scalarText(el, dest):
-      if kind(el) == vkObject:
-        # Inline table inside a plain array.
-        dest.add '{'
-        var firstMember = true
-        for m in members(el):
-          if not firstMember: dest.add ", "
-          firstMember = false
-          addKey(m[0], dest)
-          dest.add " = "
-          if not scalarText(m[1], dest): return false
-        dest.add '}'
-      else:
-        return false
-  dest.add ']'
-  true
+proc addInlineValue(n: ValueNode; dest: var string): bool =
+  ## TOML value syntax inside an array or an inline table. Objects and arrays
+  ## recurse, so arrays of inline tables and nested arrays do not lose data.
+  case kind(n)
+  of vkObject:
+    dest.add '{'
+    var first = true
+    for m in members(n):
+      if not first: dest.add ", "
+      first = false
+      addKey(m[0], dest)
+      dest.add " = "
+      if not addInlineValue(m[1], dest): return false
+    dest.add '}'
+    true
+  of vkArray:
+    dest.add '['
+    var first = true
+    for el in elements(n):
+      if not first: dest.add ", "
+      first = false
+      if not addInlineValue(el, dest): return false
+    dest.add ']'
+    true
+  else:
+    scalarText(n, dest)
 
 proc isTableArray(n: ValueNode): bool =
   if kind(n) != vkArray: return false
@@ -126,7 +130,7 @@ proc emitBody(n: ValueNode; path: seq[string]; dest: var string;
       if kind(v) == vkArray and not isTableArray(v):
         addKey(key, dest)
         dest.add " = "
-        if not addArray(v, dest): return false
+        if not addInlineValue(v, dest): return false
         dest.add '\n'
     else:
       addKey(key, dest)

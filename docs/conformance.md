@@ -14,25 +14,30 @@ tables, nested headers, typed encode/decode round-trips and the unsupported
 null/bytes cases. \`tests/test_literal.nim\` covers the NIF literal and file
 plugin.
 
-## Vendored toml-test subset
+## Vendored toml-test suite
 
-\`tests/vendor/toml-test/\` contains a representative subset of the official
-[toml-test](https://github.com/toml-lang/toml-test) fixtures, pinned from its
-\`main\` branch under the MIT license. \`MANIFEST\` lists each fixture as
-\`valid <path>\` or \`invalid <path>\`, and \`tests/test_conformance.nim\` checks
-that valid files parse and invalid files are rejected.
+`tests/vendor/toml-test/` is the complete official TOML 1.0.0 fixture set
+(717 fixtures, ~2.8 MB) from
+[toml-test](https://github.com/toml-lang/toml-test), pinned from its `main`
+branch under the MIT license. It is generated from the upstream
+`tests/files-toml-1.0.0` list by `tools/vendor_toml_test.sh`.
 
-The current subset is a smoke gate, not full conformance: it checks
-parse/no-parse, not the expected tagged JSON. To extend it:
+`MANIFEST` lists each fixture as `valid <path>` or `invalid <path>`.
+`tests/test_conformance.nim` checks that:
 
-1. Read \`tests/files-toml-1.0.0\` in the upstream repository; it is the
-   authoritative 1.0.0 file list.
-2. Copy the chosen \`.toml\` files under \`tests/vendor/toml-test/\`.
-3. Append their relative paths to \`MANIFEST\`.
-4. Run \`./ci/check.sh\`.
+- valid files parse;
+- valid files match their tagged JSON expected output
+  (`{"type": "integer", "value": "42"}`), including strings, numbers,
+  booleans and all four temporal types;
+- invalid files are rejected.
 
-The next production gate is full 1.0.0 coverage with value comparison. The
-upstream expected format is tagged JSON (\`{"type": "integer", "value": "42"}\`);
-a runner can parse it with \`lattice/json\` and compare it against the value
-tree, then move the whole suite under \`tests/vendor/toml-test\` and delete the
-subset.
+The suite is a hard gate in `ci/check.sh`. To refresh it after upstream
+changes:
+
+```sh
+cd tome
+./tools/vendor_toml_test.sh
+./ci/check.sh
+```
+
+TOML 1.1 is not a target; the gate is TOML 1.0.0.

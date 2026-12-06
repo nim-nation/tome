@@ -124,9 +124,10 @@ proc skipSpaces(p: var Parser) =
 proc skipComment(p: var Parser) =
   if p.peek != '#': return
   advance p
-  while p.i < p.s.len and p.s[p.i] != '\n':
+  while p.i < p.s.len and p.s[p.i] != '\n' and p.s[p.i] != '\r':
     let c = p.s[p.i]
-    if uint8(c) < 0x20 and c != '\t':
+    let v = uint8(c)
+    if (v < 0x20 and c != '\t') or v == 0x7F:
       fail(p, teLex, "control character in comment")
       return
     advance p
@@ -584,9 +585,27 @@ proc parseBareValue(p: var Parser): TomlNode =
   let col = p.col
   let start = p.i
   let looksDate =
-    p.i + 10 <= p.s.len and p.s[p.i + 4] == '-' and p.s[p.i + 7] == '-'
+    p.i + 10 <= p.s.len and
+    p.s[p.i] >= '0' and p.s[p.i] <= '9' and
+    p.s[p.i+1] >= '0' and p.s[p.i+1] <= '9' and
+    p.s[p.i+2] >= '0' and p.s[p.i+2] <= '9' and
+    p.s[p.i+3] >= '0' and p.s[p.i+3] <= '9' and
+    p.s[p.i+4] == '-' and
+    p.s[p.i+5] >= '0' and p.s[p.i+5] <= '9' and
+    p.s[p.i+6] >= '0' and p.s[p.i+6] <= '9' and
+    p.s[p.i+7] == '-' and
+    p.s[p.i+8] >= '0' and p.s[p.i+8] <= '9' and
+    p.s[p.i+9] >= '0' and p.s[p.i+9] <= '9'
   let looksTime =
-    p.i + 8 <= p.s.len and p.s[p.i + 2] == ':' and p.s[p.i + 5] == ':'
+    p.i + 8 <= p.s.len and
+    p.s[p.i] >= '0' and p.s[p.i] <= '9' and
+    p.s[p.i+1] >= '0' and p.s[p.i+1] <= '9' and
+    p.s[p.i+2] == ':' and
+    p.s[p.i+3] >= '0' and p.s[p.i+3] <= '9' and
+    p.s[p.i+4] >= '0' and p.s[p.i+4] <= '9' and
+    p.s[p.i+5] == ':' and
+    p.s[p.i+6] >= '0' and p.s[p.i+6] <= '9' and
+    p.s[p.i+7] >= '0' and p.s[p.i+7] <= '9'
   if looksDate or looksTime:
     let rest = sliceFrom(p.s, p.i)
     case parseTimestampPrefix(rest, tfToml)
@@ -666,12 +685,15 @@ proc insertInline(tbl: TomlNode; path: seq[string]; v: TomlNode;
     let key = path[i]
     let existing = tableGet(cur, key)
     if existing == nil:
+      if cur.order.len >= p.opts.maxTableKeys:
+        fail(p, teLimit, "table has too many keys")
+        return
       let nt = newTable(p.line, p.col)
       nt.inline = true
       nt.dotted = true
       tableSet(cur, key, nt)
       cur = nt
-    elif existing.kind == nkTable and existing.inline:
+    elif existing.kind == nkTable and existing.inline and existing.dotted:
       cur = existing
     else:
       fail(p, teSemantic, "cannot extend inline table key: " & key)
@@ -779,13 +801,12 @@ proc getOrCreateDottedTable(p: var Parser; cur: TomlNode; key: string;
     if existing.inline:
       fail(p, teSemantic, "cannot extend inline table: " & key, line, col)
       return nil
-    return existing
-  if existing.kind == nkArray and existing.tableArray:
-    if existing.items.len == 0:
-      fail(p, teSemantic, "empty array of tables: " & key, line, col)
+    if not existing.dotted:
+      fail(p, teSemantic,
+           "cannot use dotted keys to extend a table defined elsewhere: " & key,
+           line, col)
       return nil
-    let last = existing.items[existing.items.len - 1]
-    if last.kind == nkTable: return last
+    return existing
   fail(p, teSemantic, "key is not a table: " & key, line, col)
   nil
 
@@ -860,6 +881,9 @@ proc enterTable(p: var Parser; path: seq[string]; isArray: bool) =
   let existing = tableGet(cur, last)
   if isArray:
     if existing == nil:
+      if cur.order.len >= p.opts.maxTableKeys:
+        fail(p, teLimit, "table has too many keys")
+        return
       let arr = newArrayNode(p.line, p.col)
       arr.tableArray = true
       tableSet(cur, last, arr)
@@ -877,6 +901,9 @@ proc enterTable(p: var Parser; path: seq[string]; isArray: bool) =
     fail(p, teSemantic, "cannot redefine as an array of tables: " & last)
     return
   if existing == nil:
+    if cur.order.len >= p.opts.maxTableKeys:
+      fail(p, teLimit, "table has too many keys")
+      return
     let nt = newTable(p.line, p.col)
     nt.explicit = true
     tableSet(cur, last, nt)

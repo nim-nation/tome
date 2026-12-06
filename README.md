@@ -122,6 +122,17 @@ NIMONY=~/Development/projects/nimony-src/bin/nimony ./ci/check.sh
 ```
 
 `tests/test_parse.nim` covers the TOML matrix, `tests/test_write.nim` the
-render/decode round-trip and `tests/test_literal.nim` the NIF plugin. The
-vendored `toml-test` gate and its manifest are described in
+render/decode round-trip, `tests/test_literal.nim` the NIF plugin and
+`tests/test_conformance.nim` the full official TOML 1.0.0 suite (717 fixtures,
+including tagged-JSON value comparison). See
 [docs/conformance.md](docs/conformance.md).
+
+## Guides and example
+
+- [Roadmap](docs/roadmap.md): planned work and deliberate non-goals.
+
+- [Design](docs/design.md): parser, table semantics, writer and plugin.
+- [Guide](docs/guide.md): the recommended config pattern and pitfalls.
+- [Conformance](docs/conformance.md): the full toml-test 1.0.0 gate and how to refresh it.
+
+`examples/load_config.nim` loads `examples/config.toml` with `deriveToml`.

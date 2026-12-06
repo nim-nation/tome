@@ -59,6 +59,39 @@ of Err(e):
   echo "encode failed: ", $e
   quit 1
 
+# Nested arrays and inline tables keep their shape.
+let ib = initValueBuilder()
+ib.objectStart()
+field(ib, "mixed"):
+  ib.arrayStart()
+  ib.put(1'i64)
+  ib.objectStart()
+  field(ib, "a"):
+    ib.arrayStart()
+    ib.put(2'i64)
+    ib.put(3'i64)
+    ib.arrayEnd()
+  field(ib, "b"):
+    ib.objectStart()
+    field(ib, "c"):
+      ib.put(true)
+    ib.objectEnd()
+  ib.objectEnd()
+  ib.arrayEnd()
+ib.objectEnd()
+let inlineDoc = ib.finish()
+case renderToml(inlineDoc)
+of Ok(text):
+  case parseToml(text)
+  of Ok(back):
+    check inlineDoc == back, "inline nested roundtrip"
+  of Err(e):
+    echo "inline reparse failed: ", $e, "\n", text
+    quit 1
+of Err(e):
+  echo "inline render failed: ", $e
+  quit 1
+
 let b = initValueBuilder()
 b.objectStart()
 field(b, "nil"):

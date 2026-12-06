@@ -156,4 +156,25 @@ lim = defaultTomlOptions()
 lim.maxDepth = 1
 mustFailLimits("a = { b = { c = 1 } }\n", "maxDepth", lim)
 
+var delComment = "# "
+delComment.add char(127)
+delComment.add '\n'
+mustFail(delComment, "DEL in comment")
+
+# BOM and CRLF.
+var bomToml = ""
+bomToml.add char(0xEF)
+bomToml.add char(0xBB)
+bomToml.add char(0xBF)
+bomToml.add "a = 1\n"
+case parseToml(bomToml)
+of Ok(doc):
+  check doc{"a"}.getInt == 1, "BOM"
+of Err(e):
+  echo "BOM failed: ", $e
+  quit 1
+let crlfToml = mustParse("a = 1\r\nb = 2\r\n")
+check crlfToml{"b"}.getInt == 2, "CRLF"
+mustFail("a = { b = 1,\n c = 2 }\n", "newline in inline table")
+
 echo "tome parse ok"
